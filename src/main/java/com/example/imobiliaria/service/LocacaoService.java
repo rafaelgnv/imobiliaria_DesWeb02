@@ -1,0 +1,131 @@
+package com.example.imobiliaria.service;
+
+import com.example.imobiliaria.dto.LocacaoDTO;
+import com.example.imobiliaria.exception.ConflitoLocacaoException;
+import com.example.imobiliaria.exception.RegraNegocioException;
+import com.example.imobiliaria.model.Cliente;
+import com.example.imobiliaria.model.Imovel;
+import com.example.imobiliaria.model.Locacao;
+import com.example.imobiliaria.repository.LocacaoRepository;
+import jakarta.persistence.EntityNotFoundException;
+import org.springframework.stereotype.Service;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
+
+@Service
+public class LocacaoService {
+
+    private final LocacaoRepository repository;
+    private final ImovelService imovelService;
+    private final ClienteService clienteService;
+
+    public LocacaoService(LocacaoRepository repository, ImovelService imovelService, ClienteService clienteService) {
+        this.repository = repository;
+        this.imovelService = imovelService;
+        this.clienteService = clienteService;
+    }
+
+    public List<LocacaoDTO> listarTodos() {
+        return repository.findAll().stream()
+                .map(this::toDTO)
+                .toList();
+    }
+
+    public LocacaoDTO buscarPorId(Integer id) {
+        return toDTO(buscarEntidadePorId(id));
+    }
+
+    public Locacao buscarEntidadePorId(Integer id) {
+        return repository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Locação não encontrada com ID: " + id));
+    }
+
+    public LocacaoDTO salvar(LocacaoDTO dto) {
+        Locacao locacao = new Locacao();
+        aplicarRegrasECopiarDados(dto, locacao, null);
+        return toDTO(repository.save(locacao));
+    }
+
+    public LocacaoDTO atualizar(Integer id, LocacaoDTO dto) {
+        Locacao existente = buscarEntidadePorId(id);
+        aplicarRegrasECopiarDados(dto, existente, id);
+        return toDTO(repository.save(existente));
+    }
+
+    public void deletar(Integer id) {
+        Locacao existente = buscarEntidadePorId(id);
+        repository.delete(existente);
+    }
+
+    private void aplicarRegrasECopiarDados(LocacaoDTO dto, Locacao entidade, Integer locacaoIdAtual) {
+        // 1. Validar se a data final é posterior à data inicial
+        validarPeriodo(dto.dataInicio(), dto.dataFim());
+
+        // 2. Buscar imóvel e inquilino no banco
+        Imovel imovel = imovelService.buscarEntidadePorId(dto.imovelId());
+        Cliente inquilino = clienteService.buscarEntidadePorId(dto.inquilinoId());
+
+        // 3. Verificar conflito de período para locações confirmadas (ativo = true)
+        if (Boolean.TRUE.equals(dto.ativo())) {
+            verificarDisponibilidade(imovel.getId(), dto.dataInicio(), dto.dataFim(), locacaoIdAtual);
+        }
+
+        // 4. Calcular o valor total automaticamente (diária do imóvel * quantidade de diárias)
+        BigDecimal valorTotalCalculado = calcularValorTotal(imovel.getValorAluguelSug(), dto.dataInicio(), dto.dataFim());
+
+        entidade.setImovel(imovel);
+        entidade.setInquilino(inquilino);
+        entidade.setAtivo(dto.ativo());
+        entidade.setDataInicio(dto.dataInicio());
+        entidade.setDataFim(dto.dataFim());
+        entidade.setDiaVencimento(dto.diaVencimento());
+        entidade.setPercMulta(dto.percMulta());
+        entidade.setValorAluguel(valorTotalCalculado);
+        entidade.setObs(dto.obs());
+    }
+
+    private void validarPeriodo(LocalDate dataInicio, LocalDate dataFim) {
+        if (!dataFim.isAfter(dataInicio)) {
+            throw new RegraNegocioException("A data final deve ser posterior à data inicial.");
+        }
+    }
+
+    private void verificarDisponibilidade(Integer imovelId, LocalDate dataInicio, LocalDate dataFim, Integer locacaoIdAtual) {
+        boolean conflito = (locacaoIdAtual == null)
+                ? repository.existeConflitoPeriodo(imovelId, dataInicio, dataFim)
+                : repository.existeConflitoPeriodoIgnorandoId(imovelId, dataInicio, dataFim, locacaoIdAtual);
+
+        if (conflito) {
+            throw new ConflitoLocacaoException(
+                    "O imóvel ID " + imovelId + " já possui uma locação confirmada em período conflitante ("
+                            + dataInicio + " a " + dataFim + ")."
+            );
+        }
+    }
+
+    private BigDecimal calcularValorTotal(BigDecimal valorDiaria, LocalDate dataInicio, LocalDate dataFim) {
+        long quantidadeDiarias = ChronoUnit.DAYS.between(dataInicio, dataFim);
+        return valorDiaria
+                .multiply(BigDecimal.valueOf(quantidadeDiarias))
+                .setScale(2, RoundingMode.HALF_UP);
+    }
+
+    private LocacaoDTO toDTO(Locacao l) {
+        return new LocacaoDTO(
+                l.getId(),
+                l.getImovel().getId(),
+                l.getInquilino().getId(),
+                l.getAtivo(),
+                l.getDataInicio(),
+                l.getDataFim(),
+                l.getDiaVencimento(),
+                l.getPercMulta(),
+                l.getValorAluguel(),
+                l.getObs()
+        );
+    }
+}

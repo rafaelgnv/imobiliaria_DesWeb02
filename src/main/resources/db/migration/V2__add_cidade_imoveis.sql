@@ -1,0 +1,2 @@
+ALTER TABLE imoveis
+ADD COLUMN cidade VARCHAR(100) NOT NULL DEFAULT 'São Luís' AFTER endereco;
