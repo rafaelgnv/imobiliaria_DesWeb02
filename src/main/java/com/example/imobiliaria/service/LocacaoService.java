@@ -1,6 +1,7 @@
 package com.example.imobiliaria.service;
 
-import com.example.imobiliaria.dto.LocacaoDTO;
+import com.example.imobiliaria.dto.LocacaoRequestDTO;
+import com.example.imobiliaria.dto.LocacaoResponseDTO;
 import com.example.imobiliaria.exception.ConflitoLocacaoException;
 import com.example.imobiliaria.exception.RegraNegocioException;
 import com.example.imobiliaria.model.Cliente;
@@ -29,14 +30,14 @@ public class LocacaoService {
         this.clienteService = clienteService;
     }
 
-    public List<LocacaoDTO> listarTodos() {
+    public List<LocacaoResponseDTO> listarTodos() {
         return repository.findAll().stream()
-                .map(this::toDTO)
+                .map(this::toResponseDTO)
                 .toList();
     }
 
-    public LocacaoDTO buscarPorId(Integer id) {
-        return toDTO(buscarEntidadePorId(id));
+    public LocacaoResponseDTO buscarPorId(Integer id) {
+        return toResponseDTO(buscarEntidadePorId(id));
     }
 
     public Locacao buscarEntidadePorId(Integer id) {
@@ -44,16 +45,16 @@ public class LocacaoService {
                 .orElseThrow(() -> new EntityNotFoundException("Locação não encontrada com ID: " + id));
     }
 
-    public LocacaoDTO salvar(LocacaoDTO dto) {
+    public LocacaoResponseDTO salvar(LocacaoRequestDTO dto) {
         Locacao locacao = new Locacao();
         aplicarRegrasECopiarDados(dto, locacao, null);
-        return toDTO(repository.save(locacao));
+        return toResponseDTO(repository.save(locacao));
     }
 
-    public LocacaoDTO atualizar(Integer id, LocacaoDTO dto) {
+    public LocacaoResponseDTO atualizar(Integer id, LocacaoRequestDTO dto) {
         Locacao existente = buscarEntidadePorId(id);
         aplicarRegrasECopiarDados(dto, existente, id);
-        return toDTO(repository.save(existente));
+        return toResponseDTO(repository.save(existente));
     }
 
     public void deletar(Integer id) {
@@ -61,20 +62,16 @@ public class LocacaoService {
         repository.delete(existente);
     }
 
-    private void aplicarRegrasECopiarDados(LocacaoDTO dto, Locacao entidade, Integer locacaoIdAtual) {
-        // 1. Validar se a data final é posterior à data inicial
+    private void aplicarRegrasECopiarDados(LocacaoRequestDTO dto, Locacao entidade, Integer locacaoIdAtual) {
         validarPeriodo(dto.dataInicio(), dto.dataFim());
 
-        // 2. Buscar imóvel e inquilino no banco
         Imovel imovel = imovelService.buscarEntidadePorId(dto.imovelId());
         Cliente inquilino = clienteService.buscarEntidadePorId(dto.inquilinoId());
 
-        // 3. Verificar conflito de período para locações confirmadas (ativo = true)
         if (Boolean.TRUE.equals(dto.ativo())) {
             verificarDisponibilidade(imovel.getId(), dto.dataInicio(), dto.dataFim(), locacaoIdAtual);
         }
 
-        // 4. Calcular o valor total automaticamente (diária do imóvel * quantidade de diárias)
         BigDecimal valorTotalCalculado = calcularValorTotal(imovel.getValorAluguelSug(), dto.dataInicio(), dto.dataFim());
 
         entidade.setImovel(imovel);
@@ -114,11 +111,14 @@ public class LocacaoService {
                 .setScale(2, RoundingMode.HALF_UP);
     }
 
-    private LocacaoDTO toDTO(Locacao l) {
-        return new LocacaoDTO(
+    private LocacaoResponseDTO toResponseDTO(Locacao l) {
+        return new LocacaoResponseDTO(
                 l.getId(),
                 l.getImovel().getId(),
+                l.getImovel().getTipoImovel(),
+                l.getImovel().getEndereco(),
                 l.getInquilino().getId(),
+                l.getInquilino().getNomeCliente(),
                 l.getAtivo(),
                 l.getDataInicio(),
                 l.getDataFim(),

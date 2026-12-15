@@ -1,6 +1,7 @@
 package com.example.imobiliaria.service;
 
-import com.example.imobiliaria.dto.ClienteDTO;
+import com.example.imobiliaria.dto.ClienteRequestDTO;
+import com.example.imobiliaria.dto.ClienteResponseDTO;
 import com.example.imobiliaria.model.Cliente;
 import com.example.imobiliaria.repository.ClienteRepository;
 import jakarta.persistence.EntityNotFoundException;
@@ -17,14 +18,14 @@ public class ClienteService {
         this.repository = repository;
     }
 
-    public List<ClienteDTO> listarTodos() {
+    public List<ClienteResponseDTO> listarTodos() {
         return repository.findAll().stream()
-                .map(this::toDTO)
+                .map(this::toResponseDTO)
                 .toList();
     }
 
-    public ClienteDTO buscarPorId(Integer id) {
-        return toDTO(buscarEntidadePorId(id));
+    public ClienteResponseDTO buscarPorId(Integer id) {
+        return toResponseDTO(buscarEntidadePorId(id));
     }
 
     public Cliente buscarEntidadePorId(Integer id) {
@@ -32,16 +33,16 @@ public class ClienteService {
                 .orElseThrow(() -> new EntityNotFoundException("Cliente não encontrado com ID: " + id));
     }
 
-    public ClienteDTO salvar(ClienteDTO dto) {
+    public ClienteResponseDTO salvar(ClienteRequestDTO dto) {
         Cliente cliente = new Cliente();
         copiarDados(dto, cliente);
-        return toDTO(repository.save(cliente));
+        return toResponseDTO(repository.save(cliente));
     }
 
-    public ClienteDTO atualizar(Integer id, ClienteDTO dto) {
+    public ClienteResponseDTO atualizar(Integer id, ClienteRequestDTO dto) {
         Cliente existente = buscarEntidadePorId(id);
         copiarDados(dto, existente);
-        return toDTO(repository.save(existente));
+        return toResponseDTO(repository.save(existente));
     }
 
     public void deletar(Integer id) {
@@ -49,7 +50,7 @@ public class ClienteService {
         repository.delete(existente);
     }
 
-    private void copiarDados(ClienteDTO dto, Cliente entidade) {
+    private void copiarDados(ClienteRequestDTO dto, Cliente entidade) {
         entidade.setNomeCliente(dto.nomeCliente());
         entidade.setCpf(dto.cpf());
         entidade.setTelefone(dto.telefone());
@@ -57,8 +58,8 @@ public class ClienteService {
         entidade.setDtNascimento(dto.dtNascimento());
     }
 
-    private ClienteDTO toDTO(Cliente c) {
-        return new ClienteDTO(
+    private ClienteResponseDTO toResponseDTO(Cliente c) {
+        return new ClienteResponseDTO(
                 c.getId(),
                 c.getNomeCliente(),
                 c.getCpf(),

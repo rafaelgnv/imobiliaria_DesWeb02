@@ -1,6 +1,7 @@
 package com.example.imobiliaria.service;
 
-import com.example.imobiliaria.dto.ImovelDTO;
+import com.example.imobiliaria.dto.ImovelRequestDTO;
+import com.example.imobiliaria.dto.ImovelResponseDTO;
 import com.example.imobiliaria.exception.ConflitoLocacaoException;
 import com.example.imobiliaria.model.Imovel;
 import com.example.imobiliaria.repository.ImovelRepository;
@@ -25,11 +26,11 @@ public class ImovelService {
         this.locacaoRepository = locacaoRepository;
     }
 
-    public Page<ImovelDTO> listarTodos(Pageable pageable) {
-        return repository.findAll(pageable).map(this::toDTO);
+    public Page<ImovelResponseDTO> listarTodos(Pageable pageable) {
+        return repository.findAll(pageable).map(this::toResponseDTO);
     }
 
-    public Page<ImovelDTO> pesquisar(String tipoImovel, String cidade, Integer dormitorios, Pageable pageable) {
+    public Page<ImovelResponseDTO> pesquisar(String tipoImovel, String cidade, Integer dormitorios, Pageable pageable) {
         Imovel filtro = new Imovel();
 
         if (tipoImovel != null && !tipoImovel.isBlank()) {
@@ -49,11 +50,11 @@ public class ImovelService {
 
         Example<Imovel> example = Example.of(filtro, matcher);
 
-        return repository.findAll(example, pageable).map(this::toDTO);
+        return repository.findAll(example, pageable).map(this::toResponseDTO);
     }
 
-    public ImovelDTO buscarPorId(Integer id) {
-        return toDTO(buscarEntidadePorId(id));
+    public ImovelResponseDTO buscarPorId(Integer id) {
+        return toResponseDTO(buscarEntidadePorId(id));
     }
 
     public Imovel buscarEntidadePorId(Integer id) {
@@ -61,23 +62,18 @@ public class ImovelService {
                 .orElseThrow(() -> new EntityNotFoundException("Imóvel não encontrado com ID: " + id));
     }
 
-    public ImovelDTO salvar(ImovelDTO dto) {
+    public ImovelResponseDTO salvar(ImovelRequestDTO dto) {
         Imovel imovel = new Imovel();
         copiarDados(dto, imovel);
-        return toDTO(repository.save(imovel));
+        return toResponseDTO(repository.save(imovel));
     }
 
-    public ImovelDTO atualizar(Integer id, ImovelDTO dto) {
+    public ImovelResponseDTO atualizar(Integer id, ImovelRequestDTO dto) {
         Imovel existente = buscarEntidadePorId(id);
         copiarDados(dto, existente);
-        return toDTO(repository.save(existente));
+        return toResponseDTO(repository.save(existente));
     }
 
-    /**
-     * Exclui um imóvel pelo ID.
-     * Regra de negócio: impede a exclusão se o imóvel possuir locações ativas
-     * (ativo = true) ou com período vigente/futuro (dataInicio > hoje ou dataFim >= hoje).
-     */
     public void deletar(Integer id) {
         Imovel existente = buscarEntidadePorId(id);
 
@@ -94,7 +90,7 @@ public class ImovelService {
         repository.delete(existente);
     }
 
-    private void copiarDados(ImovelDTO dto, Imovel entidade) {
+    private void copiarDados(ImovelRequestDTO dto, Imovel entidade) {
         entidade.setTipoImovel(dto.tipoImovel());
         entidade.setEndereco(dto.endereco());
         entidade.setCidade(dto.cidade());
@@ -107,8 +103,8 @@ public class ImovelService {
         entidade.setObs(dto.obs());
     }
 
-    private ImovelDTO toDTO(Imovel i) {
-        return new ImovelDTO(
+    private ImovelResponseDTO toResponseDTO(Imovel i) {
+        return new ImovelResponseDTO(
                 i.getId(),
                 i.getTipoImovel(),
                 i.getEndereco(),

@@ -1,6 +1,7 @@
 package com.example.imobiliaria.controller;
 
-import com.example.imobiliaria.dto.ImovelDTO;
+import com.example.imobiliaria.dto.ImovelRequestDTO;
+import com.example.imobiliaria.dto.ImovelResponseDTO;
 import com.example.imobiliaria.service.ImovelService;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
@@ -21,13 +22,13 @@ public class ImovelController {
     }
 
     @GetMapping
-    public ResponseEntity<Page<ImovelDTO>> listarTodos(
+    public ResponseEntity<Page<ImovelResponseDTO>> listarTodos(
             @PageableDefault(size = 5, sort = "id") Pageable pageable) {
         return ResponseEntity.ok(service.listarTodos(pageable));
     }
 
     @GetMapping("/pesquisar")
-    public ResponseEntity<Page<ImovelDTO>> pesquisar(
+    public ResponseEntity<Page<ImovelResponseDTO>> pesquisar(
             @RequestParam(required = false) String tipoImovel,
             @RequestParam(required = false) String cidade,
             @RequestParam(required = false) Integer dormitorios,
@@ -36,17 +37,17 @@ public class ImovelController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<ImovelDTO> buscarPorId(@PathVariable Integer id) {
+    public ResponseEntity<ImovelResponseDTO> buscarPorId(@PathVariable Integer id) {
         return ResponseEntity.ok(service.buscarPorId(id));
     }
 
     @PostMapping
-    public ResponseEntity<ImovelDTO> criar(@Valid @RequestBody ImovelDTO dto) {
+    public ResponseEntity<ImovelResponseDTO> criar(@Valid @RequestBody ImovelRequestDTO dto) {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.salvar(dto));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<ImovelDTO> atualizar(@PathVariable Integer id, @Valid @RequestBody ImovelDTO dto) {
+    public ResponseEntity<ImovelResponseDTO> atualizar(@PathVariable Integer id, @Valid @RequestBody ImovelRequestDTO dto) {
         return ResponseEntity.ok(service.atualizar(id, dto));
     }
 

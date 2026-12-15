@@ -1,6 +1,7 @@
 package com.example.imobiliaria.controller;
 
-import com.example.imobiliaria.dto.LocacaoDTO;
+import com.example.imobiliaria.dto.LocacaoRequestDTO;
+import com.example.imobiliaria.dto.LocacaoResponseDTO;
 import com.example.imobiliaria.service.LocacaoService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -20,22 +21,22 @@ public class LocacaoController {
     }
 
     @GetMapping
-    public ResponseEntity<List<LocacaoDTO>> listarTodos() {
+    public ResponseEntity<List<LocacaoResponseDTO>> listarTodos() {
         return ResponseEntity.ok(service.listarTodos());
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<LocacaoDTO> buscarPorId(@PathVariable Integer id) {
+    public ResponseEntity<LocacaoResponseDTO> buscarPorId(@PathVariable Integer id) {
         return ResponseEntity.ok(service.buscarPorId(id));
     }
 
     @PostMapping
-    public ResponseEntity<LocacaoDTO> criar(@Valid @RequestBody LocacaoDTO dto) {
+    public ResponseEntity<LocacaoResponseDTO> criar(@Valid @RequestBody LocacaoRequestDTO dto) {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.salvar(dto));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<LocacaoDTO> atualizar(@PathVariable Integer id, @Valid @RequestBody LocacaoDTO dto) {
+    public ResponseEntity<LocacaoResponseDTO> atualizar(@PathVariable Integer id, @Valid @RequestBody LocacaoRequestDTO dto) {
         return ResponseEntity.ok(service.atualizar(id, dto));
     }
 

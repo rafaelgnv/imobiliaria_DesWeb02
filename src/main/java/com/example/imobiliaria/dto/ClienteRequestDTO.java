@@ -3,9 +3,7 @@ package com.example.imobiliaria.dto;
 import jakarta.validation.constraints.*;
 import java.time.LocalDate;
 
-public record ClienteDTO(
-        Integer id,
-
+public record ClienteRequestDTO(
         @NotBlank(message = "O nome do cliente é obrigatório")
         @Size(max = 255)
         String nomeCliente,

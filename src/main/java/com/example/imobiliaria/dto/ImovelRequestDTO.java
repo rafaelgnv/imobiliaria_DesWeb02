@@ -3,9 +3,7 @@ package com.example.imobiliaria.dto;
 import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
 
-public record ImovelDTO(
-        Integer id,
-
+public record ImovelRequestDTO(
         @NotBlank(message = "O tipo do imóvel é obrigatório")
         @Size(max = 50, message = "O tipo do imóvel deve ter no máximo 50 caracteres")
         String tipoImovel,

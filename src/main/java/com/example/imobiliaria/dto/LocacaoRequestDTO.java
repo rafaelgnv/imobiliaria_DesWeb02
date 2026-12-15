@@ -4,9 +4,7 @@ import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
-public record LocacaoDTO(
-        Integer id,
-
+public record LocacaoRequestDTO(
         @NotNull(message = "O ID do imóvel é obrigatório")
         Integer imovelId,
 
@@ -29,8 +27,6 @@ public record LocacaoDTO(
 
         @DecimalMin(value = "0.0", message = "O percentual de multa não pode ser negativo")
         BigDecimal percMulta,
-
-        BigDecimal valorAluguel,
 
         String obs
 ) {}
