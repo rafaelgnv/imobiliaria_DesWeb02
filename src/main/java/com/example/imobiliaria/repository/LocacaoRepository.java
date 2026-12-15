@@ -6,8 +6,11 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDate;
+import java.util.List;
 
 public interface LocacaoRepository extends JpaRepository<Locacao, Integer> {
+
+    List<Locacao> findByInquilinoId(Integer inquilinoId);
 
     @Query("""
             SELECT COUNT(l) > 0

@@ -31,9 +31,10 @@ public class ImovelController {
     public ResponseEntity<Page<ImovelResponseDTO>> pesquisar(
             @RequestParam(required = false) String tipoImovel,
             @RequestParam(required = false) String cidade,
+            @RequestParam(required = false) String endereco,
             @RequestParam(required = false) Integer dormitorios,
             @PageableDefault(size = 5, sort = "id") Pageable pageable) {
-        return ResponseEntity.ok(service.pesquisar(tipoImovel, cidade, dormitorios, pageable));
+        return ResponseEntity.ok(service.pesquisar(tipoImovel, cidade, endereco, dormitorios, pageable));
     }
 
     @GetMapping("/{id}")

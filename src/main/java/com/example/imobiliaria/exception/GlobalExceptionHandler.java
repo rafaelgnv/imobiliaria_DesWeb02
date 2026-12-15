@@ -4,6 +4,7 @@ import jakarta.persistence.EntityNotFoundException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -16,7 +17,7 @@ import java.util.Map;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    // Erros do Bean Validation (@NotBlank, @NotNull, @Email, etc.) -> 400 Bad Request
+    // Erros do Bean Validation -> 400 Bad Request
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<Object> handleValidationErrors(MethodArgumentNotValidException ex) {
         Map<String, String> errosCampos = new LinkedHashMap<>();
@@ -33,7 +34,7 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
     }
 
-    // Erros de regra de negócio (ex: data final anterior ou igual à data inicial) -> 400 Bad Request
+    // Erros de regra de negócio -> 400 Bad Request
     @ExceptionHandler(RegraNegocioException.class)
     public ResponseEntity<Object> handleRegraNegocio(RegraNegocioException ex) {
         Map<String, Object> body = new LinkedHashMap<>();
@@ -42,6 +43,17 @@ public class GlobalExceptionHandler {
         body.put("erro", ex.getMessage());
 
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
+    }
+
+    // Acesso negado por regra de autorização na camada Service -> 403 Forbidden
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<Object> handleAccessDenied(AccessDeniedException ex) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("timestamp", LocalDateTime.now());
+        body.put("status", HttpStatus.FORBIDDEN.value());
+        body.put("erro", ex.getMessage());
+
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
     }
 
     // Conflito de período ou regra de disponibilidade -> 409 Conflict
@@ -72,7 +84,7 @@ public class GlobalExceptionHandler {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("timestamp", LocalDateTime.now());
         body.put("status", HttpStatus.CONFLICT.value());
-        body.put("erro", "Violação de integridade de dados (ex: CPF já cadastrado ou registro vinculado a uma locação).");
+        body.put("erro", "Violação de integridade de dados (ex: CPF já cadastrado ou registro vinculado).");
 
         return ResponseEntity.status(HttpStatus.CONFLICT).body(body);
     }

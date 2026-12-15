@@ -30,14 +30,23 @@ public class ImovelService {
         return repository.findAll(pageable).map(this::toResponseDTO);
     }
 
-    public Page<ImovelResponseDTO> pesquisar(String tipoImovel, String cidade, Integer dormitorios, Pageable pageable) {
+    public Page<ImovelResponseDTO> pesquisar(
+            String tipoImovel,
+            String cidade,
+            String endereco,
+            Integer dormitorios,
+            Pageable pageable) {
+
         Imovel filtro = new Imovel();
 
         if (tipoImovel != null && !tipoImovel.isBlank()) {
-            filtro.setTipoImovel(tipoImovel);
+            filtro.setTipoImovel(tipoImovel.trim());
         }
         if (cidade != null && !cidade.isBlank()) {
-            filtro.setCidade(cidade);
+            filtro.setCidade(cidade.trim());
+        }
+        if (endereco != null && !endereco.isBlank()) {
+            filtro.setEndereco(endereco.trim());
         }
         if (dormitorios != null) {
             filtro.setDormitorios(dormitorios);

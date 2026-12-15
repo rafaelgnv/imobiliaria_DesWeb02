@@ -7,8 +7,13 @@ import com.example.imobiliaria.exception.RegraNegocioException;
 import com.example.imobiliaria.model.Cliente;
 import com.example.imobiliaria.model.Imovel;
 import com.example.imobiliaria.model.Locacao;
+import com.example.imobiliaria.model.Usuario;
 import com.example.imobiliaria.repository.LocacaoRepository;
+import com.example.imobiliaria.repository.UsuarioRepository;
 import jakarta.persistence.EntityNotFoundException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -23,21 +28,42 @@ public class LocacaoService {
     private final LocacaoRepository repository;
     private final ImovelService imovelService;
     private final ClienteService clienteService;
+    private final UsuarioRepository usuarioRepository;
 
-    public LocacaoService(LocacaoRepository repository, ImovelService imovelService, ClienteService clienteService) {
+    public LocacaoService(LocacaoRepository repository,
+                          ImovelService imovelService,
+                          ClienteService clienteService,
+                          UsuarioRepository usuarioRepository) {
         this.repository = repository;
         this.imovelService = imovelService;
         this.clienteService = clienteService;
+        this.usuarioRepository = usuarioRepository;
     }
 
     public List<LocacaoResponseDTO> listarTodos() {
+        if (isUsuarioApenasCliente()) {
+            Cliente clienteAutenticado = obterClienteDoUsuarioAutenticado();
+            return repository.findByInquilinoId(clienteAutenticado.getId()).stream()
+                    .map(this::toResponseDTO)
+                    .toList();
+        }
+
         return repository.findAll().stream()
                 .map(this::toResponseDTO)
                 .toList();
     }
 
     public LocacaoResponseDTO buscarPorId(Integer id) {
-        return toResponseDTO(buscarEntidadePorId(id));
+        Locacao locacao = buscarEntidadePorId(id);
+
+        if (isUsuarioApenasCliente()) {
+            Cliente clienteAutenticado = obterClienteDoUsuarioAutenticado();
+            if (!locacao.getInquilino().getId().equals(clienteAutenticado.getId())) {
+                throw new AccessDeniedException("Acesso negado: você não tem permissão para consultar locações de outro cliente.");
+            }
+        }
+
+        return toResponseDTO(locacao);
     }
 
     public Locacao buscarEntidadePorId(Integer id) {
@@ -46,6 +72,13 @@ public class LocacaoService {
     }
 
     public LocacaoResponseDTO salvar(LocacaoRequestDTO dto) {
+        if (isUsuarioApenasCliente()) {
+            Cliente clienteAutenticado = obterClienteDoUsuarioAutenticado();
+            if (!dto.inquilinoId().equals(clienteAutenticado.getId())) {
+                throw new AccessDeniedException("Acesso negado: um cliente só pode cadastrar locações para si mesmo.");
+            }
+        }
+
         Locacao locacao = new Locacao();
         aplicarRegrasECopiarDados(dto, locacao, null);
         return toResponseDTO(repository.save(locacao));
@@ -60,6 +93,30 @@ public class LocacaoService {
     public void deletar(Integer id) {
         Locacao existente = buscarEntidadePorId(id);
         repository.delete(existente);
+    }
+
+    private boolean isUsuarioApenasCliente() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null) {
+            return false;
+        }
+        boolean ehAdminOuAtendente = auth.getAuthorities().stream()
+                .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()) || "ROLE_ATENDENTE".equals(a.getAuthority()));
+        boolean ehCliente = auth.getAuthorities().stream()
+                .anyMatch(a -> "ROLE_CLIENTE".equals(a.getAuthority()));
+
+        return ehCliente && !ehAdminOuAtendente;
+    }
+
+    private Cliente obterClienteDoUsuarioAutenticado() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        Usuario usuario = usuarioRepository.findByUsername(auth.getName())
+                .orElseThrow(() -> new EntityNotFoundException("Usuário autenticado não encontrado."));
+
+        if (usuario.getCliente() == null) {
+            throw new AccessDeniedException("Usuário com perfil CLIENTE não possui vínculo com um cadastro de cliente.");
+        }
+        return usuario.getCliente();
     }
 
     private void aplicarRegrasECopiarDados(LocacaoRequestDTO dto, Locacao entidade, Integer locacaoIdAtual) {
